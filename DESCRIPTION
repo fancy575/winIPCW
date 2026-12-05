@@ -1,0 +1,17 @@
+Package: winIPCW
+Type: Package
+Title: Restricted Win Statistics with Conditional Tie Weighting
+Version: 0.0.1
+Authors@R: c(person("Xi", "Fang", role = c("aut", "cre"), email = "xi.fang@example.com"), person("Fan", "Li", role = "aut"))
+Description: Estimates restricted win probabilities and win statistics for prioritized survival outcomes under semi-competing risks and common right censoring. Conditional tie weighting uses a joint parametric or semiparametric survival copula likelihood, with arm-specific nuisance estimation and individual influence function sandwich covariance estimation, relative standard errors and relative efficiency.
+License: MIT + file LICENSE
+Encoding: UTF-8
+LazyData: true
+Depends: R (>= 4.1.0)
+Imports: survival, stats, utils
+Suggests: testthat (>= 3.0.0)
+Config/testthat/edition: 3
+NeedsCompilation: yes
+SystemRequirements: C++11
+URL: https://github.com/fancy575/winIPCW
+Config/roxygen2/version: 8.0.0

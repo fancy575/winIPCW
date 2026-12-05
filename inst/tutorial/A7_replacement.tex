@@ -1,0 +1,57 @@
+% Replace only the existing Section A7. Keep the rest of the Appendix fixed.
+% First run inst/tutorial/run_A7.R with the installed revised R package.
+% Copy tutorial_output/A7_table.tex into the manuscript source directory.
+\section{Tutorial for the \texttt{winIPCW} R package}
+\label{supp:package_tutorial}
+
+The \texttt{winIPCW} R package is available at \url{https://github.com/fancy575/winIPCW}. It computes restricted win statistics using IPCW and CTW under the semi-competing risks observation scheme described in Section 2.2 of the main paper. The example uses a simulated data set \texttt{windat} with 400 participants in each arm. The data were generated from the Weibull proportional hazards margins and covariate-dependent censoring model in the first simulation study, with a Gumbel-Hougaard copula with dependence parameter 2. The restriction time of 17.86 months corresponds to approximately 60\% censoring under the generating censoring distribution. The data use long format, with one common follow-up row per participant coded by \texttt{event\_type = 0} and additional rows for observed first events. Component 1 is death and component 2 is hospitalization. Only hospitalizations observed before death and the end of follow-up are included. Treatment is coded as \texttt{A = 1} and control as \texttt{A = 0}.
+
+Install the revised package and load the example data.
+\begin{verbatim}
+if (!requireNamespace("remotes", quietly = TRUE)) {
+  install.packages("remotes")
+}
+remotes::install_github("fancy575/winIPCW",
+                        dependencies = TRUE,
+                        upgrade = "never")
+library(winIPCW)
+library(survival)
+data("windat", package = "winIPCW")
+\end{verbatim}
+
+The following call estimates NB, WR, and WO at $\tau=17.86$ months. The formula supplies baseline covariates for the censoring model and the joint event model. The argument \texttt{censor = "cox"} specifies a Cox proportional hazards model for censoring, while \texttt{margin = "weibull"} and \texttt{copula = "gumbel"} specify the Weibull proportional hazards margins and the Gumbel-Hougaard copula for CTW. Within each arm, all marginal event model parameters and the copula parameter are estimated jointly by maximizing the semi-competing risks likelihood in (16) of the main paper.
+\begin{verbatim}
+fit <- winIPCW(
+  Surv(time, status) ~ Z1 + Z2 + Z3,
+  data = windat,
+  id = "id",
+  trt = "A",
+  endpoint = "event_type",
+  tau = 17.86,
+  fit_tau = 17.86,
+  method = c("ipcw", "ctw"),
+  estimand = c("NB", "WR", "WO"),
+  priority = c(1, 2),
+  censor = "cox",
+  margin = "weibull",
+  copula = "gumbel",
+  conf.level = 0.95
+)
+\end{verbatim}
+
+The arguments \texttt{id}, \texttt{trt}, and \texttt{endpoint} identify the participant, treatment, and component columns. The method argument requests both estimators. The function also estimates the covariance of the win and loss probabilities, accounting for estimation of the censoring distribution and, for CTW, the joint event model. Extract the estimates and confidence intervals, component-specific probabilities, and relative efficiency with
+\begin{verbatim}
+summary(fit)
+out <- results(fit)
+component_results(fit)
+relative_standard_error(fit)
+relative_efficiency(fit)
+\end{verbatim}
+
+Table~\ref{tab:supp-winipcw-example} reports the estimates from this example. The summary reports the point estimate, standard error, confidence interval in parentheses, relative standard error (RSE), and relative efficiency (RE). RSE is the ratio of the CTW standard error to the IPCW standard error on the corresponding inference scale, and RE is its inverse square. The unrounded estimates and confidence limits are available from \texttt{results(fit)}. The comparison in a single simulated data set illustrates the use of the package, whereas the efficiency comparison across repeated samples is reported in Section 4 of the main paper.
+
+\input{A7_table.tex}
+
+Replacing \texttt{tau = 17.86} by \texttt{tau = c(6.77, 11.90, 17.86)} requests the same statistics at three restriction times, using the nuisance models fitted through 17.86 months. The confidence intervals are pointwise. To examine sensitivity to the joint event model, we may specify \texttt{margin = c("weibull", "lognormal", "piecewise")} and \texttt{copula = c("gumbel", "clayton", "frank", "plackett")} in the call, together with prespecified interior cut points for the piecewise exponential hazards (e.g., \texttt{cuts = c(6, 12)}). The function fits all twelve combinations. For a three-component example, \texttt{ctw\_example(3)} provides the observed data, and \texttt{priority = c(1, 2, 3)} specifies the hierarchy. The Gumbel-Hougaard, Clayton, Frank, and Joe copulas can be used for the three-component joint model.
+
+For a semiparametric proportional hazards event model, specify \texttt{margin = "semiparametric"} and, for example, \texttt{sieve\_df = 5}. The log baseline hazard is approximated by a linear spline with five coefficients per margin. The baseline and regression coefficients and the copula parameter are fitted jointly under the observed-data likelihood. The estimated sandwich variance accounts for estimation of the spline coefficients conditional on the chosen sieve, but does not account for baseline approximation bias or selection of sieve dimension.
